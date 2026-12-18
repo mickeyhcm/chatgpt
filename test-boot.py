@@ -94,7 +94,7 @@ class Guest:
 
     def run(self):
         try:
-            self.expect(self.mode + ' BIGSCREEN', 710)
+            self.expect(self.mode + ' BIGSCREEN', 300)
             self.capture(self.mode, True)
             if self.mode == 'LIVE':
                 self.expect('READY', 45)
@@ -111,7 +111,7 @@ class Guest:
                     self.enter(temp)
                 self.expect('ERASE', 30)
                 self.enter('erase /dev/nvme0n1')
-                self.expect('INSTALLED', 1100)
+                self.expect('INSTALLED', 700)
                 self.capture('installed')
         except BaseException:
             if self.proc.poll() is None:

@@ -52,6 +52,7 @@ jobs:
           cd out
           sha256sum -c SHA256SUMS
           cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+          cp ../Prepare-USB.ps1 ../README.md .
       - name: Save boot evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

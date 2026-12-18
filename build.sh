@@ -116,25 +116,33 @@ Icon=drive-harddisk
 Exec=kdialog --msgbox "Back up FydeOS first. Press Ctrl+Alt+F3 for the offline installer. Use Ctrl+Alt+F1 to return to TV."
 Categories=System;
 DESKTOP
-while IFS='|' read -r id name url; do
+icons=$r/usr/local/share/icons/hicolor/scalable/apps
+mkdir -p "$icons"
+while IFS='|' read -r id name url colour label; do
+    cat > "$icons/tv-$id.svg" <<ICON
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+ <rect x="4" y="4" width="120" height="120" rx="26" fill="#$colour"/>
+ <text x="64" y="77" fill="white" font-size="35" font-family="DejaVu Sans" font-weight="bold" text-anchor="middle">$label</text>
+</svg>
+ICON
     cat > "$apps/tv-$id.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=$name
-Icon=internet-web-browser
+Icon=/usr/local/share/icons/hicolor/scalable/apps/tv-$id.svg
 Exec=firefox --new-window $url
 Categories=AudioVideo;
 DESKTOP
 done <<'APPS'
-abc|ABC iview|https://iview.abc.net.au/
-sbs|SBS On Demand|https://www.sbs.com.au/ondemand/
-seven|7plus|https://7plus.com.au/
-nine|9Now|https://www.9now.com.au/
-ten|10|https://10.com.au/
-youtube|YouTube|https://www.youtube.com/
-netflix|Netflix|https://www.netflix.com/
-prime|Prime Video|https://www.primevideo.com/
-spotify|Spotify|https://open.spotify.com/
+abc|ABC iview|https://iview.abc.net.au/|126691|ABC
+sbs|SBS On Demand|https://www.sbs.com.au/ondemand/|502E86|SBS
+seven|7plus|https://7plus.com.au/|C72F3D|7+
+nine|9Now|https://www.9now.com.au/|1059BC|9
+ten|10|https://10.com.au/|036B99|10
+youtube|YouTube|https://www.youtube.com/|CA2526|YT
+netflix|Netflix|https://www.netflix.com/|871925|N
+prime|Prime Video|https://www.primevideo.com/|205482|PV
+spotify|Spotify|https://open.spotify.com/|126B4C|♫
 APPS
 [[ ${1:-} != --profile-only ]] || exit 0
 mkdir -p /out
