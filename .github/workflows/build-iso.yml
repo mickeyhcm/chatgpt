@@ -1,0 +1,70 @@
+name: Build and test Bigscreen TV
+on:
+  workflow_dispatch:
+  push:
+    branches: [bigscreen-tv]
+    paths: ['*.sh', 'packages.x86_64', 'test-boot.py', '.github/workflows/build-iso.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bigscreen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check sources and prepare disposable runner
+        run: |
+          for script in *.sh; do bash -n "$script"; done
+          python3 -m py_compile test-boot.py
+          mkdir -p out evidence
+          if (( $(df --output=avail -BG . | tail -1 | tr -dc 0-9) < 22 )); then
+            sudo rm -rf /usr/local/lib/android/sdk /usr/share/dotnet /opt/ghc
+          fi
+          df -h .
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf python3-pil acl
+          if [[ -c /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+      - name: Build UEFI media in Arch Linux
+        run: |
+          docker pull archlinux:base
+          docker image inspect archlinux:base --format '{{index .RepoDigests 0}}' > out/builder.txt
+          docker run --rm --privileged -v "$PWD:/src:ro" -v "$PWD/out:/out" -w /src archlinux:base bash -euc '
+            pacman -Sy --needed --noconfirm archlinux-keyring
+            pacman -Su --needed --noconfirm archiso
+            pacman -Q archiso >> /out/builder.txt
+            bash build.sh
+            cd /out
+            sha256sum ./*.iso | sed "s|  \\./|  |" > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          '
+      - name: Test live Bigscreen, offline install and independent UEFI reboot
+        timeout-minutes: 50
+        run: |
+          /usr/bin/python3 test-boot.py
+          cd out
+          sha256sum -c SHA256SUMS
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - name: Save boot evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: boot-evidence
+          path: evidence/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Publish ISO only after both boots succeed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bigscreen-tv-iso
+          path: out/
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
